@@ -1224,6 +1224,41 @@ async def list_models(request: Request) -> ModelListResponse:
     )
 
 
+def _find_ollama_host(engine: Any, engine_name: str = "") -> str | None:
+    """Locate the underlying OllamaEngine host through wrappers (Multi/Instrumented/Guardrails)."""
+    seen: set[int] = set()
+
+    def _walk(obj: Any, key_hint: str = "") -> str | None:
+        if obj is None or id(obj) in seen:
+            return None
+        seen.add(id(obj))
+        if key_hint == "ollama" or getattr(obj, "engine_id", "") == "ollama":
+            host = getattr(obj, "_host", None)
+            if host:
+                return str(host)
+        for attr in ("_inner", "_engine"):
+            inner = getattr(obj, attr, None)
+            if inner is not None:
+                found = _walk(inner, key_hint)
+                if found:
+                    return found
+        sub_engines = getattr(obj, "_engines", None)
+        if isinstance(sub_engines, (list, tuple)):
+            for sub_key, sub_eng in sub_engines:
+                found = _walk(sub_eng, str(sub_key))
+                if found:
+                    return found
+        if key_hint == "ollama" or getattr(obj, "engine_id", "") == "ollama":
+            return (
+                os.environ.get("OLLAMA_HOST")
+                or os.environ.get("OPENJARVIS_OLLAMA_HOST")
+                or "http://localhost:11434"
+            )
+        return None
+
+    return _walk(engine, engine_name)
+
+
 @router.post("/v1/models/pull")
 async def pull_model(request: Request):
     """Pull / download a model from the Ollama registry."""
@@ -1235,7 +1270,8 @@ async def pull_model(request: Request):
     engine = request.app.state.engine
     engine_name = getattr(request.app.state, "engine_name", "")
     # Only Ollama supports pulling
-    if engine_name != "ollama" and getattr(engine, "engine_id", "") != "ollama":
+    host = _find_ollama_host(engine, engine_name)
+    if not host:
         raise HTTPException(
             status_code=501,
             detail="Model pulling is only supported with the Ollama engine",
@@ -1243,7 +1279,6 @@ async def pull_model(request: Request):
 
     import httpx as _httpx
 
-    host = getattr(engine, "_host", "http://localhost:11434")
     try:
         async with _httpx.AsyncClient(base_url=host, timeout=600.0) as client:
             resp = await client.post(
@@ -1267,12 +1302,11 @@ async def delete_model(model_name: str, request: Request):
     """Delete a model from Ollama."""
     engine = request.app.state.engine
     engine_name = getattr(request.app.state, "engine_name", "")
-    if engine_name != "ollama" and getattr(engine, "engine_id", "") != "ollama":
+    host = _find_ollama_host(engine, engine_name)
+    if not host:
         raise HTTPException(status_code=501, detail="Only supported with Ollama engine")
 
     import httpx as _httpx
-
-    host = getattr(engine, "_host", "http://localhost:11434")
     try:
         async with _httpx.AsyncClient(base_url=host, timeout=30.0) as client:
             resp = await client.request(
