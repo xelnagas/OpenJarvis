@@ -18,7 +18,7 @@ Cette documentation décrit l'architecture déployée, la configuration GitOps (
 | **Dépôt Git source** | `https://github.com/xelnagas/OpenJarvis.git` (branche `main`, chemin `k8s/`) |
 | **Registre Docker interne** | `192.168.1.201:5000/openjarvis:latest` |
 | **Ingress & TLS** | Traefik (`192.168.1.201`) + cert-manager (`letsencrypt-prod`, secret `openjarvis-tls`) |
-| **Moteur d'inférence** | Ollama (`ollama/ollama:0.30.10`, modèle `qwen3:8b` installé) |
+| **Moteur d'inférence** | Ollama (`ollama/ollama:0.30.10`, modèle `qwen3:4b` installé sur `nfs-client`) |
 
 ### Schéma d'architecture
 
@@ -45,8 +45,8 @@ Client (Navigateur / API OpenAI)
 ┌──────────────────────────────────────────────────────────┐
 │  Pod: ollama (node: linux2, runtimeClassName: nvidia)    │
 │  • Image: ollama/ollama:0.30.10 (digest épinglé)         │
-│  • Modèle: qwen3:8b (5.2 GB)                             │
-│  • PVC: ollama-models-pvc (50Gi local-path)              │
+│  • Modèle: qwen3:4b (2.5 GB, compatible VRAM RTX 3070)   │
+│  • PVC: ollama-models-pvc (50Gi nfs-client)              │
 │    → /root/.ollama                                       │
 └──────────────────────────────────────────────────────────┘
 ```
@@ -58,7 +58,7 @@ Client (Navigateur / API OpenAI)
 Tous les manifestes Kubernetes sont versionnés dans le dépôt :
 
 - `k8s/configmap.yaml` : variables de configuration (`OPENJARVIS_ENGINE_DEFAULT=ollama`, `OLLAMA_HOST=http://ollama:11434`).
-- `k8s/pvc.yaml` : volumes persistants `local-path` (`openjarvis-data-pvc` 10 Gi pour SQLite, `ollama-models-pvc` 50 Gi pour les modèles).
+- `k8s/pvc.yaml` : volumes persistants (`openjarvis-data-pvc` 10 Gi `local-path` pour SQLite, `ollama-models-pvc` 50 Gi `nfs-client` pour les modèles).
 - `k8s/ollama.yaml` : `Deployment` (`replicas: 1`, `Recreate`, `runtimeClassName: nvidia`, `nodeSelector: linux2 / nvidia-gpu`) et `Service` ClusterIP `ollama:11434`.
 - `k8s/openjarvis.yaml` : `Deployment` (`replicas: 1`, `Recreate`, `initContainer` `fix-data-permissions` pour `chown 10001:10001` sur `/home/openjarvis/.openjarvis`, conteneur applicatif non-root UID 10001) et `Service` ClusterIP `openjarvis:80`.
 - `k8s/ingress.yaml` : `Middleware` Traefik `openjarvis-redirect-https` et `Ingress` `openjarvis-ingress` avec `cert-manager.io/cluster-issuer: letsencrypt-prod`.
