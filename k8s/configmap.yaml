@@ -10,3 +10,24 @@ data:
   OPENJARVIS_ENGINE_DEFAULT: "ollama"
   OLLAMA_HOST: "http://ollama:11434"
   OPENJARVIS_OLLAMA_HOST: "http://ollama:11434"
+  OPENJARVIS_CONFIG: "/etc/openjarvis/config.toml"
+  config.toml: |
+    [engine]
+    default = "ollama"
+
+    [engine.ollama]
+    host = "http://ollama:11434"
+
+    [agent]
+    default = "orchestrator"
+    system_prompt = "Tu es Jarvis, un assistant personnel intelligent. Tu réponds toujours en français, de manière naturelle, claire et concise."
+
+    [server]
+    host = "0.0.0.0"
+    port = 8000
+    agent = "orchestrator"
+
+    [speech]
+    tts_backend = "edge_tts"
+    voice_id = "fr-FR-HenriNeural"
+    voice_speed = 1.0

@@ -55,6 +55,7 @@ COPY --from=frontend /src/openjarvis/server/static src/openjarvis/server/static/
 
 # Install the project itself without re-resolving dependencies.
 RUN uv pip install --system --no-deps . && \
+    uv pip install --system "edge-tts>=7.0" "av>=11,<19" && \
     maturin build --release \
         --manifest-path rust/crates/openjarvis-python/Cargo.toml \
         --interpreter python3 \

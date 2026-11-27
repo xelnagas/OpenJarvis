@@ -38,6 +38,10 @@ spec:
           volumeMounts:
             - name: openjarvis-data
               mountPath: /home/openjarvis/.openjarvis
+            - name: openjarvis-config-file
+              mountPath: /etc/openjarvis/config.toml
+              subPath: config.toml
+              readOnly: true
       containers:
         - name: openjarvis
           image: 192.168.1.201:5000/openjarvis:latest
@@ -77,6 +81,10 @@ spec:
           volumeMounts:
             - name: openjarvis-data
               mountPath: /home/openjarvis/.openjarvis
+            - name: openjarvis-config-file
+              mountPath: /etc/openjarvis/config.toml
+              subPath: config.toml
+              readOnly: true
           startupProbe:
             httpGet:
               path: /health
@@ -103,6 +111,9 @@ spec:
         - name: openjarvis-data
           persistentVolumeClaim:
             claimName: openjarvis-data-pvc
+        - name: openjarvis-config-file
+          configMap:
+            name: openjarvis-config
 ---
 apiVersion: v1
 kind: Service
