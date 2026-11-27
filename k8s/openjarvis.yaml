@@ -22,12 +22,22 @@ spec:
       nodeSelector:
         kubernetes.io/hostname: linux2
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
-        runAsGroup: 10001
         fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
+      initContainers:
+        - name: fix-data-permissions
+          image: busybox:1.37
+          command:
+            - sh
+            - -c
+            - chown -R 10001:10001 /home/openjarvis/.openjarvis && chmod 700 /home/openjarvis/.openjarvis
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+          volumeMounts:
+            - name: openjarvis-data
+              mountPath: /home/openjarvis/.openjarvis
       containers:
         - name: openjarvis
           image: 192.168.1.201:5000/openjarvis:latest
@@ -49,6 +59,9 @@ spec:
               cpu: "4"
               memory: "4Gi"
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
             allowPrivilegeEscalation: false
             capabilities:
               drop:
