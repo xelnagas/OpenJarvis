@@ -37,6 +37,8 @@ spec:
               value: "10m"
             - name: OLLAMA_MAX_LOADED_MODELS
               value: "1"
+            - name: OLLAMA_CONTEXT_LENGTH
+              value: "4096"
           resources:
             requests:
               cpu: "500m"
@@ -44,7 +46,7 @@ spec:
               nvidia.com/gpu: "1"
             limits:
               cpu: "8"
-              memory: "12Gi"
+              memory: "20Gi"
               nvidia.com/gpu: "1"
           volumeMounts:
             - name: ollama-models
