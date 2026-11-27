@@ -1,0 +1,102 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openjarvis
+  namespace: openjarvis
+  labels:
+    app.kubernetes.io/name: openjarvis
+    app.kubernetes.io/part-of: openjarvis
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: openjarvis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: openjarvis
+        app.kubernetes.io/part-of: openjarvis
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: linux2
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: openjarvis
+          image: 192.168.1.201:5000/openjarvis:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: openjarvis-config
+            - secretRef:
+                name: openjarvis-secrets
+          resources:
+            requests:
+              cpu: "200m"
+              memory: "512Mi"
+            limits:
+              cpu: "4"
+              memory: "4Gi"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: openjarvis-data
+              mountPath: /home/openjarvis/.openjarvis
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+      volumes:
+        - name: openjarvis-data
+          persistentVolumeClaim:
+            claimName: openjarvis-data-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openjarvis
+  namespace: openjarvis
+  labels:
+    app.kubernetes.io/name: openjarvis
+    app.kubernetes.io/part-of: openjarvis
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: openjarvis
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

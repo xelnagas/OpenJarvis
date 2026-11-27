@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openjarvis-config
+  namespace: openjarvis
+  labels:
+    app.kubernetes.io/name: openjarvis
+    app.kubernetes.io/part-of: openjarvis
+data:
+  OPENJARVIS_ENGINE_DEFAULT: "ollama"
+  OLLAMA_HOST: "http://ollama:11434"
+  OPENJARVIS_OLLAMA_HOST: "http://ollama:11434"
