@@ -18,7 +18,7 @@ Cette documentation décrit l'architecture déployée, la configuration GitOps (
 | **Dépôt Git source** | `https://github.com/xelnagas/OpenJarvis.git` (branche `main`, chemin `k8s/`) |
 | **Registre Docker interne** | `192.168.1.201:5000/openjarvis:latest` |
 | **Ingress & TLS** | Traefik (`192.168.1.201`) + cert-manager (`letsencrypt-prod`, secret `openjarvis-tls`) |
-| **Moteur d'inférence** | Ollama (`ollama/ollama:0.30.10`, modèle `qwen3:4b` installé sur `nfs-client`) |
+| **Moteur d'inférence** | Ollama (`ollama/ollama:0.40.19`, modèles sur `nfs-client`) |
 
 ### Schéma d'architecture
 
@@ -44,7 +44,7 @@ Client (Navigateur / API OpenAI)
                              ▼
 ┌──────────────────────────────────────────────────────────┐
 │  Pod: ollama (node: linux2, runtimeClassName: nvidia)    │
-│  • Image: ollama/ollama:0.30.10 (digest épinglé)         │
+│  • Image: ollama/ollama:0.40.19 (digest épinglé)         │
 │  • Modèle: qwen3:4b (2.5 GB, compatible VRAM RTX 3070)   │
 │  • PVC: ollama-models-pvc (50Gi nfs-client)              │
 │    → /root/.ollama                                       │

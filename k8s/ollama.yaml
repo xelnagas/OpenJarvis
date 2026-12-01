@@ -25,7 +25,7 @@ spec:
         accelerator: nvidia-gpu
       containers:
         - name: ollama
-          image: ollama/ollama:0.30.10@sha256:bfc9c6d53cc6989aa5131a6fde6b162b2802d4d337657f3253b5f69579bddeee
+          image: ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4
           ports:
             - name: http
               containerPort: 11434
